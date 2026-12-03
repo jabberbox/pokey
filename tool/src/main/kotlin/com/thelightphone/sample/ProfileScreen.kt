@@ -164,12 +164,6 @@ class ProfileScreen(
                             },
                             showEditIcon = true,
                         )
-                        SelectSettingRow(
-                            label = "Schedule",
-                            value = schedule.profileValue(timeFormat),
-                            onClick = { navigateTo(screenFactory = { ScheduleScreen(it) }) },
-                            showEditIcon = true,
-                        )
                         ToggleSelectorRow(
                             optionOff = TimeFormat.HOUR_12,
                             optionOn = TimeFormat.HOUR_24,
@@ -225,6 +219,13 @@ class ProfileScreen(
                                 )
                             }
                         }
+                        SelectSettingRow(
+                            label = "Schedule",
+                            value = schedule.profileValue(timeFormat),
+                            onClick = { navigateTo(screenFactory = { ScheduleScreen(it) }) },
+                            modifier = Modifier.padding(top = 1f.gridUnitsAsDp()),
+                            showEditIcon = true,
+                        )
                     }
                 }
 
