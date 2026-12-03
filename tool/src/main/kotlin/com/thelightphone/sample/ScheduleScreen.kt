@@ -136,17 +136,17 @@ class ScheduleScreen(sealedActivity: SealedLightActivity) : LightScreen<Unit, Sc
 
                     when (val s = schedule) {
                         is ShotSchedule.Weekly -> {
-                            SelectSettingRow("Day", s.day.fullName(), { viewModel.nextDay(ScheduleSlot.FIRST) }, showEditIcon = true)
-                            SelectSettingRow("Time", time(ScheduleSlot.FIRST), { navigateTo(screenFactory = { ScheduleTimeScreen(it, ScheduleSlot.FIRST) }) }, showEditIcon = true)
+                            SelectSettingRow("Day", s.day.fullName(), { viewModel.nextDay(ScheduleSlot.FIRST) })
+                            SelectSettingRow("Time", time(ScheduleSlot.FIRST), { navigateTo(screenFactory = { ScheduleTimeScreen(it, ScheduleSlot.FIRST) }) })
                         }
                         is ShotSchedule.Daily -> {
-                            SelectSettingRow("Time", time(ScheduleSlot.FIRST), { navigateTo(screenFactory = { ScheduleTimeScreen(it, ScheduleSlot.FIRST) }) }, showEditIcon = true)
+                            SelectSettingRow("Time", time(ScheduleSlot.FIRST), { navigateTo(screenFactory = { ScheduleTimeScreen(it, ScheduleSlot.FIRST) }) })
                         }
                         is ShotSchedule.SplitDose -> {
-                            SelectSettingRow("First day", s.firstDay.fullName(), { viewModel.nextDay(ScheduleSlot.FIRST) }, showEditIcon = true)
-                            SelectSettingRow("First time", time(ScheduleSlot.FIRST), { navigateTo(screenFactory = { ScheduleTimeScreen(it, ScheduleSlot.FIRST) }) }, showEditIcon = true)
-                            SelectSettingRow("Second day", s.secondDay.fullName(), { viewModel.nextDay(ScheduleSlot.SECOND) }, showEditIcon = true)
-                            SelectSettingRow("Second time", time(ScheduleSlot.SECOND), { navigateTo(screenFactory = { ScheduleTimeScreen(it, ScheduleSlot.SECOND) }) }, showEditIcon = true)
+                            SelectSettingRow("First day", s.firstDay.fullName(), { viewModel.nextDay(ScheduleSlot.FIRST) })
+                            SelectSettingRow("First time", time(ScheduleSlot.FIRST), { navigateTo(screenFactory = { ScheduleTimeScreen(it, ScheduleSlot.FIRST) }) })
+                            SelectSettingRow("Second day", s.secondDay.fullName(), { viewModel.nextDay(ScheduleSlot.SECOND) })
+                            SelectSettingRow("Second time", time(ScheduleSlot.SECOND), { navigateTo(screenFactory = { ScheduleTimeScreen(it, ScheduleSlot.SECOND) }) })
                         }
                         is ShotSchedule.Rolling -> {
                             Row(
@@ -163,7 +163,7 @@ class ScheduleScreen(sealedActivity: SealedLightActivity) : LightScreen<Unit, Sc
                             }
                         }
                         is ShotSchedule.TwiceMonthly -> {
-                            SelectSettingRow("Time", time(ScheduleSlot.FIRST), { navigateTo(screenFactory = { ScheduleTimeScreen(it, ScheduleSlot.FIRST) }) }, showEditIcon = true)
+                            SelectSettingRow("Time", time(ScheduleSlot.FIRST), { navigateTo(screenFactory = { ScheduleTimeScreen(it, ScheduleSlot.FIRST) }) })
                         }
                     }
 

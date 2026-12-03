@@ -128,105 +128,65 @@ class ProfileScreen(
                     modifier = Modifier.padding(bottom = 1f.gridUnitsAsDp()),
                 )
 
-                Row(
+                // One column of label-over-value rows, the way Light's own tools list their settings. Taller than the
+                // screen on purpose; the scroll view puts its bar at the screen's edge.
+                LightScrollView(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
+                        .padding(horizontal = 1f.gridUnitsAsDp()),
                 ) {
-                    LightScrollView(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .padding(horizontal = 1f.gridUnitsAsDp()),
-                    ) {
-                        ToggleSelectorRow(
-                            optionOff = WeightUnit.LBS,
-                            optionOn = WeightUnit.KG,
-                            selected = weightUnit,
-                            labelOff = WeightUnit.LBS.label,
-                            labelOn = WeightUnit.KG.label,
-                            onSelect = viewModel::selectWeightUnit,
-                            title = "Units",
-                        )
-                        SelectSettingRow(
-                            label = "Beginning weight",
-                            value = "%.1f %s".format(beginningWeightValue, weightUnit.label),
-                            onClick = {
-                                navigateTo(screenFactory = { ProfileWeightEditScreen(it, ProfileWeightField.BEGINNING) })
-                            },
-                            showEditIcon = true,
-                        )
-                        SelectSettingRow(
-                            label = "Goal weight",
-                            value = "%.1f %s".format(goalWeightValue, weightUnit.label),
-                            onClick = {
-                                navigateTo(screenFactory = { ProfileWeightEditScreen(it, ProfileWeightField.GOAL) })
-                            },
-                            showEditIcon = true,
-                        )
-                        ToggleSelectorRow(
-                            optionOff = TimeFormat.HOUR_12,
-                            optionOn = TimeFormat.HOUR_24,
-                            selected = timeFormat,
-                            labelOff = TimeFormat.HOUR_12.label,
-                            labelOn = TimeFormat.HOUR_24.label,
-                            onSelect = viewModel::selectTimeFormat,
-                            title = "Time Format",
-                        )
+                    ToggleSelectorRow(
+                        optionOff = WeightUnit.LBS,
+                        optionOn = WeightUnit.KG,
+                        selected = weightUnit,
+                        labelOff = WeightUnit.LBS.label,
+                        labelOn = WeightUnit.KG.label,
+                        onSelect = viewModel::selectWeightUnit,
+                        title = "Units",
+                    )
+                    SelectSettingRow(
+                        label = "Beginning weight",
+                        value = "%.1f %s".format(beginningWeightValue, weightUnit.label),
+                        onClick = {
+                            navigateTo(screenFactory = { ProfileWeightEditScreen(it, ProfileWeightField.BEGINNING) })
+                        },
+                    )
+                    SelectSettingRow(
+                        label = "Goal weight",
+                        value = "%.1f %s".format(goalWeightValue, weightUnit.label),
+                        onClick = {
+                            navigateTo(screenFactory = { ProfileWeightEditScreen(it, ProfileWeightField.GOAL) })
+                        },
+                    )
+                    SelectSettingRow(
+                        label = "Schedule",
+                        value = schedule.profileValue(timeFormat),
+                        onClick = { navigateTo(screenFactory = { ScheduleScreen(it) }) },
+                    )
+                    SelectSettingRow(
+                        label = "Injection sites",
+                        value = enabledBodyParts.sitesSummary(),
+                        onClick = { navigateTo(screenFactory = { InjectionSitesScreen(it) }) },
+                    )
+                    ToggleSelectorRow(
+                        optionOff = TimeFormat.HOUR_12,
+                        optionOn = TimeFormat.HOUR_24,
+                        selected = timeFormat,
+                        labelOff = TimeFormat.HOUR_12.label,
+                        labelOn = TimeFormat.HOUR_24.label,
+                        onSelect = viewModel::selectTimeFormat,
+                        title = "Time Format",
+                    )
 
-                        LightText(
-                            text = "Pokey (Build ${BuildConfig.VERSION_NAME})",
-                            variant = LightTextVariant.Detail,
-                            lighten = true,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 1f.gridUnitsAsDp()),
-                        )
-                    }
-
-                    Column(
+                    LightText(
+                        text = "Pokey (Build ${BuildConfig.VERSION_NAME})",
+                        variant = LightTextVariant.Detail,
+                        lighten = true,
                         modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .padding(horizontal = 1f.gridUnitsAsDp())
-                            // ToggleSelectorRow (the left column's first row) has its
-                            // own 0.75-unit top padding baked in; match it here so
-                            // "Injection Sites" lines up with "Units".
-                            .padding(top = 0.75f.gridUnitsAsDp()),
-                    ) {
-                        LightText(
-                            text = "Injection Sites",
-                            variant = LightTextVariant.Detail,
-                            modifier = Modifier.padding(bottom = 0.5f.gridUnitsAsDp()),
-                        )
-                        BodyPart.entries.forEach { part ->
-                            val enabled = part in enabledBodyParts
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { viewModel.toggleBodyPart(part) }
-                                    .padding(vertical = 0.45f.gridUnitsAsDp()),
-                            ) {
-                                RadioIndicator(
-                                    selected = enabled,
-                                    modifier = Modifier.padding(end = 1f.gridUnitsAsDp()),
-                                )
-                                LightText(
-                                    text = part.label,
-                                    variant = LightTextVariant.Copy,
-                                    lighten = !enabled,
-                                )
-                            }
-                        }
-                        SelectSettingRow(
-                            label = "Schedule",
-                            value = schedule.profileValue(timeFormat),
-                            onClick = { navigateTo(screenFactory = { ScheduleScreen(it) }) },
-                            modifier = Modifier.padding(top = 1f.gridUnitsAsDp()),
-                            showEditIcon = true,
-                        )
-                    }
+                            .fillMaxWidth()
+                            .padding(vertical = 1f.gridUnitsAsDp()),
+                    )
                 }
 
                 BottomNavBar(current = AppTab.PROFILE, onNavigate = { navigateToTab(it) })
@@ -234,3 +194,7 @@ class ProfileScreen(
         }
     }
 }
+
+/** "All" when every site is in rotation, otherwise the names of the ones that are. */
+internal fun Set<BodyPart>.sitesSummary(): String =
+    if (size == BodyPart.entries.size) "All" else BodyPart.entries.filter { it in this }.joinToString(", ") { it.label }
