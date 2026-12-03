@@ -1,5 +1,6 @@
 package com.thelightphone.sample
 
+import android.Manifest
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -20,6 +22,7 @@ import com.thelightphone.sdk.SealedLightActivity
 import com.thelightphone.sdk.SealedLightContext
 import com.thelightphone.sdk.SimpleLightScreen
 import com.thelightphone.sdk.buildDatabase
+import com.thelightphone.sdk.rememberPermissionRequestLauncher
 import com.thelightphone.sdk.ui.LightText
 import com.thelightphone.sdk.ui.LightTextVariant
 import com.thelightphone.sdk.ui.LightTheme
@@ -110,6 +113,7 @@ class HomeScreenViewModel(
         super.onScreenShow(screen)
         viewModelScope.launch(Dispatchers.IO) {
             latestShot.value = shotRepository.getLatestShot()
+            ShotReminder.sync(lightContext, latestShot.value?.timestampMillis)
             latestWeight.value = weightRepository.getLatestWeight()
         }
     }
@@ -123,6 +127,8 @@ class HomeScreen(sealedActivity: SealedLightActivity) : LightScreen<Unit, HomeSc
     }
     private val shotRepository = ShotRepository.getInstance(database)
     private val weightRepository = WeightRepository.getInstance(database)
+
+    private var askedForNotifications = false
 
     override val viewModelClass: Class<HomeScreenViewModel>
         get() = HomeScreenViewModel::class.java
@@ -139,8 +145,19 @@ class HomeScreen(sealedActivity: SealedLightActivity) : LightScreen<Unit, HomeSc
         val weightUnit by viewModel.weightUnit.collectAsState()
         val timeFormat by viewModel.timeFormat.collectAsState()
         val themeColors by LightThemeController.colors.collectAsState()
+        val notifications = lightContext.notifications
+        val notificationsLauncher = rememberPermissionRequestLauncher(Manifest.permission.POST_NOTIFICATIONS)
+
+        // Asked once, and only when there is a shot to remind about; a denial does not reopen the prompt on every resume.
+        LaunchedEffect(notificationsLauncher, latestShot != null) {
+            if (notificationsLauncher == null || askedForNotifications || latestShot == null) return@LaunchedEffect
+            if (notifications.canPostNotifications()) return@LaunchedEffect
+            askedForNotifications = true
+            notificationsLauncher.launch()
+        }
 
         LightTheme(colors = themeColors) {
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -227,6 +244,8 @@ class HomeScreen(sealedActivity: SealedLightActivity) : LightScreen<Unit, HomeSc
                 }
 
                 BottomNavBar(current = AppTab.HOME, onNavigate = { navigateToTab(it) })
+            }
+                PokeyAlertModal()
             }
         }
     }

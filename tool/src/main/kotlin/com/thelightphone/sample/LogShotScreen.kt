@@ -139,6 +139,7 @@ class LogShotViewModel(
             } else {
                 repository.logShot(timestampMillis, site)
             }
+            ShotReminder.sync(lightContext, repository)
             withContext(Dispatchers.Main) {
                 onLogged()
             }
@@ -149,6 +150,7 @@ class LogShotViewModel(
         val id = editingShotId ?: return
         viewModelScope.launch(Dispatchers.IO) {
             repository.deleteShot(id)
+            ShotReminder.sync(lightContext, repository)
             withContext(Dispatchers.Main) {
                 onDeleted()
             }

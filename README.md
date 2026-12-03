@@ -27,6 +27,8 @@ the repository's URL to receive updates.
   automatically (cycling through sites so you're not reusing the same spot back to
   back).
 - **Weight logging** — defaults to your last logged weight so re-entry is quick.
+- **Shot-day reminder** — a notification 7 days after your latest shot brings Pokey
+  forward. Logging early or late, editing or deleting a shot moves or clears it.
 - **7-day countdown** — a gauge on Home counts down to your next shot, then
   switches to how overdue it is until you log a new one.
 - **Editable history** — tap any past entry to correct or delete it.

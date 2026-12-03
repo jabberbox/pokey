@@ -90,6 +90,7 @@ class HistoryScreen(
         val themeColors by LightThemeController.colors.collectAsState()
 
         LightTheme(colors = themeColors) {
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -171,6 +172,8 @@ class HistoryScreen(
                 }
 
                 BottomNavBar(current = AppTab.HISTORY, onNavigate = { navigateToTab(it) })
+            }
+                PokeyAlertModal()
             }
         }
     }
