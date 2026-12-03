@@ -178,6 +178,7 @@ class LogWeightScreen(
         val themeColors by LightThemeController.colors.collectAsState()
 
         LightTheme(colors = themeColors) {
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -262,6 +263,8 @@ class LogWeightScreen(
                 }
 
                 BottomNavBar(current = AppTab.LOG, onNavigate = { navigateToTab(it) })
+            }
+                PokeyAlertModal()
             }
         }
     }

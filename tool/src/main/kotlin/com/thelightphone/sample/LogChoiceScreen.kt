@@ -38,6 +38,7 @@ class LogChoiceScreen(
         val themeColors by LightThemeController.colors.collectAsState()
 
         LightTheme(colors = themeColors) {
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -73,6 +74,8 @@ class LogChoiceScreen(
                 }
 
                 BottomNavBar(current = AppTab.LOG, onNavigate = { navigateToTab(it) })
+            }
+                PokeyAlertModal()
             }
         }
     }
