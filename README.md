@@ -27,12 +27,16 @@ the repository's URL to receive updates.
   automatically (cycling through sites so you're not reusing the same spot back to
   back).
 - **Weight logging** — defaults to your last logged weight so re-entry is quick.
-- **Shot-day reminder** — a notification once your next shot is due, 7 days after the
-  latest one, which LightOS shows as a mark next to Pokey in the tool list. It follows the
-  real last shot, and opening Pokey clears it. It is posted by a background check, so it can
-  arrive a little after the due time.
-- **7-day countdown** — a gauge on Home counts down to your next shot, then
-  switches to how overdue it is until you log a new one.
+- **Shot-day reminder**: a notification once your next shot is due, which LightOS shows
+  as a mark next to Pokey in the tool list. It follows the real last shot and your
+  schedule, and opening Pokey clears it. A background check posts it every hour or so, so
+  it can arrive a little after the due time. It can be switched off in Schedule.
+- **Your schedule**: pick how often the next shot is due in Profile, Schedule. Weekly on a
+  fixed day and time, Daily, Split dose (two days a week, each with its own time, such as
+  Monday 8:00 AM and Thursday 8:00 PM), Every X days (a number picker, counted from your
+  last shot), or Twice a month (the 1st and 15th). The default is every 7 days.
+- **Countdown**: a gauge on Home counts down to your next shot, then switches to how
+  overdue it is until you log a new one.
 - **Editable history** — tap any past entry to correct or delete it.
 - **Goal tracking** — set a beginning and goal weight in Profile; Home shows how far
   you are from goal.

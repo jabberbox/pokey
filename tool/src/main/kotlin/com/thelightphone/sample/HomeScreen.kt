@@ -33,6 +33,7 @@ import com.thelightphone.sdk.ui.LightTopBarCenter
 import com.thelightphone.sdk.ui.gridUnitsAsDp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -98,6 +99,8 @@ class HomeScreenViewModel(
     val goalWeightLbs = MutableStateFlow<Double?>(null)
     val weightUnit = MutableStateFlow(WeightUnit.LBS)
     val timeFormat = MutableStateFlow(TimeFormat.HOUR_12)
+    val schedule = MutableStateFlow<ShotSchedule>(ShotSchedule.Default)
+    val remindersOn = MutableStateFlow(true)
 
     init {
         viewModelScope.launch {
@@ -109,11 +112,16 @@ class HomeScreenViewModel(
         }
     }
 
+    init {
+        viewModelScope.launch { scheduleFlow(lightContext.dataStore).collect { schedule.value = it } }
+        viewModelScope.launch { remindersEnabledFlow(lightContext.dataStore).collect { remindersOn.value = it } }
+    }
+
     override fun onScreenShow(screen: SimpleLightScreen<Unit>) {
         super.onScreenShow(screen)
         viewModelScope.launch(Dispatchers.IO) {
             latestShot.value = shotRepository.getLatestShot()
-            ShotReminder.schedule(lightContext)
+            if (latestShot.value != null && lightContext.dataStore.data.first().remindersEnabled()) ShotReminder.schedule(lightContext)
             ShotReminder.clear(lightContext)
             latestWeight.value = weightRepository.getLatestWeight()
         }
@@ -145,6 +153,7 @@ class HomeScreen(sealedActivity: SealedLightActivity) : LightScreen<Unit, HomeSc
         val goalWeightLbs by viewModel.goalWeightLbs.collectAsState()
         val weightUnit by viewModel.weightUnit.collectAsState()
         val timeFormat by viewModel.timeFormat.collectAsState()
+        val schedule by viewModel.schedule.collectAsState()
         val themeColors by LightThemeController.colors.collectAsState()
         val notificationsLauncher = rememberPermissionRequestLauncher(Manifest.permission.POST_NOTIFICATIONS)
 
@@ -185,13 +194,13 @@ class HomeScreen(sealedActivity: SealedLightActivity) : LightScreen<Unit, HomeSc
                         )
                     } else {
                         val lastShotDateTime = shot.timestampMillis.toZonedDateTime()
-                        val nextShotDateTime = lastShotDateTime.plusDays(7)
+                        val nextShotDateTime = schedule.nextDue(lastShotDateTime)
                         val now = ZonedDateTime.now()
                         val minutesUntil = ChronoUnit.MINUTES.between(now, nextShotDateTime)
                         val overdueMinutes = -minutesUntil
 
-                        val totalCycleMinutes = 7 * 24 * 60
-                        val elapsedMinutes = (totalCycleMinutes - minutesUntil).coerceIn(0, totalCycleMinutes.toLong())
+                        val totalCycleMinutes = ChronoUnit.MINUTES.between(lastShotDateTime, nextShotDateTime).coerceAtLeast(1)
+                        val elapsedMinutes = (totalCycleMinutes - minutesUntil).coerceIn(0, totalCycleMinutes)
                         val progress = elapsedMinutes.toFloat() / totalCycleMinutes
 
                         NextDoseArc(

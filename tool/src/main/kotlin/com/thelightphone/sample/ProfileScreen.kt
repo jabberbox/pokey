@@ -44,6 +44,11 @@ class ProfileViewModel(
     val weightUnit = MutableStateFlow(WeightUnit.LBS)
     val timeFormat = MutableStateFlow(TimeFormat.HOUR_12)
     val enabledBodyParts = MutableStateFlow(BodyPart.entries.toSet())
+    val schedule = MutableStateFlow<ShotSchedule>(ShotSchedule.Default)
+
+    init {
+        viewModelScope.launch { scheduleFlow(lightContext.dataStore).collect { schedule.value = it } }
+    }
 
     init {
         viewModelScope.launch {
@@ -109,6 +114,7 @@ class ProfileScreen(
         val weightUnit by viewModel.weightUnit.collectAsState()
         val timeFormat by viewModel.timeFormat.collectAsState()
         val enabledBodyParts by viewModel.enabledBodyParts.collectAsState()
+        val schedule by viewModel.schedule.collectAsState()
         val themeColors by LightThemeController.colors.collectAsState()
 
         LightTheme(colors = themeColors) {
@@ -156,6 +162,12 @@ class ProfileScreen(
                             onClick = {
                                 navigateTo(screenFactory = { ProfileWeightEditScreen(it, ProfileWeightField.GOAL) })
                             },
+                            showEditIcon = true,
+                        )
+                        SelectSettingRow(
+                            label = "Schedule",
+                            value = schedule.profileValue(timeFormat),
+                            onClick = { navigateTo(screenFactory = { ScheduleScreen(it) }) },
                             showEditIcon = true,
                         )
                         ToggleSelectorRow(
