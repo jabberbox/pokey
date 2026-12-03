@@ -1,73 +1,68 @@
 package com.thelightphone.sample
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import com.thelightphone.sdk.LightAlert
+import android.annotation.SuppressLint
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
+import com.thelightphone.sdk.LightJob
+import com.thelightphone.sdk.LightJobHandler
+import com.thelightphone.sdk.LightJobResult
+import com.thelightphone.sdk.LightWork
 import com.thelightphone.sdk.SealedLightContext
-import com.thelightphone.sdk.ui.LightFullscreenModal
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import com.thelightphone.sdk.buildDatabase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.minutes
+
+/** Which shot a reminder has already been posted for, so one shot gets one notification. */
+private val LAST_REMINDED_SHOT_KEY = longPreferencesKey("last_reminded_shot_millis")
+
+/** The background check behind the shot-day reminder. */
+@LightJob(ShotReminder.JOB_KEY)
+val shotReminderJob: LightJobHandler = { lightContext, _ ->
+    ShotReminder.check(lightContext)
+    LightJobResult.Success(outputFilePath = null, message = null)
+}
 
 /**
- * The "shot day" reminder: one alert, due 7 days after the latest logged shot. It follows the real last shot, so
- * logging early or late, editing a shot or deleting one moves or clears it.
+ * The "shot day" reminder: an ordinary notification, which LightOS shows as a mark next to the tool in its list. It
+ * does not open the tool or wake the screen. A background job checks every so often whether the next shot (7 days after
+ * the latest one) has come due and posts it once per shot. Opening Pokey clears it. Because the system decides when
+ * background jobs run, a reminder can arrive a little after the due time, more so while the phone is idle overnight.
  */
 object ShotReminder {
-    private const val ALERT_ID = "next-shot"
+    const val JOB_KEY = "shot-reminder"
     private const val CYCLE_DAYS = 7L
 
-    /**
-     * Schedules the reminder for [latestShotMillis] + 7 days, or clears it when there is no shot or that time has
-     * already passed. A time in the past is never scheduled: the SDK would deliver it at once, on every call.
-     */
-    fun sync(lightContext: SealedLightContext, latestShotMillis: Long?, nowMillis: Long = System.currentTimeMillis()) {
-        val notifications = lightContext.notifications
-        val dueAt = latestShotMillis?.let { dueAtMillis(it) }
-        if (dueAt == null || dueAt <= nowMillis) {
-            notifications.cancel(ALERT_ID)
-            return
-        }
-        // Without the "alerts" capability (an older build of the host) scheduling throws; the countdown still works.
-        runCatching {
-            notifications.schedule(id = ALERT_ID, triggerAtMillis = dueAt, title = "Shot day", text = "Time for your next shot.")
-        }
+    /** Keeps the check running; safe to call every time a screen shows, since it replaces its own schedule. */
+    fun schedule(lightContext: SealedLightContext) {
+        LightWork.enqueuePeriodic(lightContext, JOB_KEY, 15.minutes)
     }
 
-    fun sync(lightContext: SealedLightContext, repository: ShotRepository) {
-        sync(lightContext, repository.getLatestShot()?.timestampMillis)
+    /** Removes the reminder from the notification list, as when the user opens the tool. */
+    fun clear(lightContext: SealedLightContext) {
+        lightContext.notifications.cancel()
     }
 
     /** When the next shot is due after one taken at [shotMillis]. */
     fun dueAtMillis(shotMillis: Long): Long = shotMillis.toZonedDateTime().plusDays(CYCLE_DAYS).toInstant().toEpochMilli()
-}
 
-/** The most recent reminder delivered to the tool, until the user closes it. */
-object PokeyAlerts {
-    private val _received = MutableStateFlow<LightAlert?>(null)
-    val received: StateFlow<LightAlert?> = _received.asStateFlow()
+    /** True when the shot taken at [shotMillis] is due at [nowMillis] and no reminder has been posted for it yet. */
+    fun shouldRemind(shotMillis: Long, remindedForMillis: Long?, nowMillis: Long): Boolean =
+        nowMillis >= dueAtMillis(shotMillis) && remindedForMillis != shotMillis
 
-    fun receive(alert: LightAlert) {
-        _received.value = alert
-    }
-
-    fun clear() {
-        _received.value = null
-    }
-}
-
-/** Shows a delivered reminder over the screen; closing it dismisses the notification so LightOS stops bringing the tool back. */
-@Composable
-fun PokeyAlertModal() {
-    val alert by PokeyAlerts.received.collectAsState()
-    alert?.let { shown ->
-        LightFullscreenModal(
-            message = listOf(shown.title, shown.text).filter(String::isNotBlank).joinToString("\n"),
-            onClose = {
-                shown.dismiss()
-                PokeyAlerts.clear()
-            },
-        )
+    @SuppressLint("MissingPermission") // checked with canPostNotifications() just before posting
+    suspend fun check(lightContext: SealedLightContext, nowMillis: Long = System.currentTimeMillis()) {
+        val database = AppDatabase.getInstance {
+            lightContext.buildDatabase(AppDatabase::class.java, AppDatabase.DATABASE_NAME)
+        }
+        val latest = withContext(Dispatchers.IO) { ShotRepository.getInstance(database).getLatestShot() } ?: return
+        val reminded = lightContext.dataStore.data.first()[LAST_REMINDED_SHOT_KEY]
+        if (!shouldRemind(latest.timestampMillis, reminded, nowMillis)) return
+        val notifications = lightContext.notifications
+        // Without the permission nothing is marked as reminded, so the next check tries again once it is granted.
+        if (!notifications.canPostNotifications()) return
+        notifications.post("Shot day", "Time for your next shot.")
+        lightContext.dataStore.edit { it[LAST_REMINDED_SHOT_KEY] = latest.timestampMillis }
     }
 }

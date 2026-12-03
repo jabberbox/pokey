@@ -113,7 +113,8 @@ class HomeScreenViewModel(
         super.onScreenShow(screen)
         viewModelScope.launch(Dispatchers.IO) {
             latestShot.value = shotRepository.getLatestShot()
-            ShotReminder.sync(lightContext, latestShot.value?.timestampMillis)
+            ShotReminder.schedule(lightContext)
+            ShotReminder.clear(lightContext)
             latestWeight.value = weightRepository.getLatestWeight()
         }
     }
@@ -145,19 +146,17 @@ class HomeScreen(sealedActivity: SealedLightActivity) : LightScreen<Unit, HomeSc
         val weightUnit by viewModel.weightUnit.collectAsState()
         val timeFormat by viewModel.timeFormat.collectAsState()
         val themeColors by LightThemeController.colors.collectAsState()
-        val notifications = lightContext.notifications
         val notificationsLauncher = rememberPermissionRequestLauncher(Manifest.permission.POST_NOTIFICATIONS)
 
         // Asked once, and only when there is a shot to remind about; a denial does not reopen the prompt on every resume.
         LaunchedEffect(notificationsLauncher, latestShot != null) {
             if (notificationsLauncher == null || askedForNotifications || latestShot == null) return@LaunchedEffect
-            if (notifications.canPostNotifications()) return@LaunchedEffect
+            if (lightContext.notifications.canPostNotifications()) return@LaunchedEffect
             askedForNotifications = true
             notificationsLauncher.launch()
         }
 
         LightTheme(colors = themeColors) {
-            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -244,8 +243,6 @@ class HomeScreen(sealedActivity: SealedLightActivity) : LightScreen<Unit, HomeSc
                 }
 
                 BottomNavBar(current = AppTab.HOME, onNavigate = { navigateToTab(it) })
-            }
-                PokeyAlertModal()
             }
         }
     }

@@ -139,7 +139,6 @@ class LogShotViewModel(
             } else {
                 repository.logShot(timestampMillis, site)
             }
-            ShotReminder.sync(lightContext, repository)
             withContext(Dispatchers.Main) {
                 onLogged()
             }
@@ -150,7 +149,6 @@ class LogShotViewModel(
         val id = editingShotId ?: return
         viewModelScope.launch(Dispatchers.IO) {
             repository.deleteShot(id)
-            ShotReminder.sync(lightContext, repository)
             withContext(Dispatchers.Main) {
                 onDeleted()
             }
@@ -186,7 +184,6 @@ class LogShotScreen(
         val themeColors by LightThemeController.colors.collectAsState()
 
         LightTheme(colors = themeColors) {
-            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -294,8 +291,6 @@ class LogShotScreen(
                 }
 
                 BottomNavBar(current = AppTab.LOG, onNavigate = { navigateToTab(it) })
-            }
-                PokeyAlertModal()
             }
         }
     }

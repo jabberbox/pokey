@@ -112,7 +112,6 @@ class ProfileScreen(
         val themeColors by LightThemeController.colors.collectAsState()
 
         LightTheme(colors = themeColors) {
-            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -218,8 +217,6 @@ class ProfileScreen(
                 }
 
                 BottomNavBar(current = AppTab.PROFILE, onNavigate = { navigateToTab(it) })
-            }
-                PokeyAlertModal()
             }
         }
     }

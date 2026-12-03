@@ -112,7 +112,6 @@ class ProfileWeightEditScreen(
         val themeColors by LightThemeController.colors.collectAsState()
 
         LightTheme(colors = themeColors) {
-            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -139,8 +138,6 @@ class ProfileWeightEditScreen(
                     onShiftTenth = viewModel::shiftTenth,
                     modifier = Modifier.padding(top = 2f.gridUnitsAsDp()),
                 )
-            }
-                PokeyAlertModal()
             }
         }
     }
